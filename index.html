@@ -303,6 +303,16 @@
   body.printing .decel .decico{animation:none}
   @media print{ body{margin:0} }
 
+  /* ---------- Googleドライブ同期 ---------- */
+  .dstat{font-weight:700}
+  .dstat.ok{color:var(--ok)} .dstat.sync{color:var(--accent)} .dstat.warn{color:var(--warn)} .dstat.bad{color:var(--danger)}
+  .pill.drive{cursor:pointer}
+  .drivemini{display:none; border:1px solid var(--line); background:var(--panel); border-radius:9px; font-size:16px; padding:3px 9px; line-height:1.3}
+  .drivemini.ok{color:var(--ok)} .drivemini.sync{color:var(--accent)} .drivemini.warn{color:var(--warn)} .drivemini.bad{color:#fff; background:var(--danger); border-color:var(--danger)}
+  .kvl{display:flex; gap:12px; padding:6px 0; border-bottom:1px dashed var(--line); font-size:13px}
+  .kvl>span{color:var(--muted); min-width:5em}
+  .kvl b{font-weight:600; overflow-wrap:anywhere}
+
   /* ---------- 表示切替（リスト / タイムライン） ---------- */
   .viewtoggle{display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; flex:0 0 auto}
   .viewtoggle button{border:0; background:var(--panel); color:var(--muted); padding:6px 11px; font-size:12px; font-weight:600}
@@ -382,6 +392,7 @@
     .brand{font-size:15px}
     #rangePill{display:none}
     .menubtn{display:inline-flex}
+    .drivemini{display:inline-flex}
     .brandlong{display:none}
     header:not(.menuopen) #themeBtn{display:none}
     .viewtoggle button{padding:6px 9px}
@@ -433,6 +444,7 @@
     <span class="pill" id="rangePill"></span>
     <div class="spacer"></div>
     <div class="namewrap">編集者 <input id="editorName" placeholder="お名前" maxlength="12" /></div>
+    <button type="button" class="drivemini hide" id="driveMini" title="Googleドライブ同期">☁</button>
     <div class="viewtoggle" id="viewToggle">
       <button type="button" data-view="list" title="リスト表示">リスト</button><button type="button" data-view="timeline" title="タイムライン表示">タイムライン</button>
     </div>
@@ -452,6 +464,7 @@
       <span class="sep fsonly"></span>
       <button class="btn sm" id="exportJson">⬇ JSON書き出し</button>
       <button class="btn sm" id="importJson">⬆ JSON読み込み</button>
+      <button class="btn sm driveonly" id="driveBtn">☁ Googleドライブ</button>
       <span class="sep"></span>
       <button class="btn sm" id="printBtn">🖨 A3横PDF</button>
     </div>
@@ -558,6 +571,14 @@
       <button class="btn" data-close>キャンセル</button>
       <button class="btn primary" id="saveDecisions">保存</button>
     </div>
+  </div>
+</div>
+
+<!-- Google Drive modal -->
+<div class="overlay" id="driveOverlay">
+  <div class="modal" style="width:460px">
+    <h3>☁ Googleドライブ同期<button class="btn ghost close" data-close>✕</button></h3>
+    <div id="driveBody"></div>
   </div>
 </div>
 
@@ -672,7 +693,7 @@ function statusOf(it){ // 'done' | 'overdue' | 'soon' | 'normal' | 'none'
 function saveLocal(){ try{ localStorage.setItem(LS_DATA,JSON.stringify(STATE)); }catch(e){} }
 function loadLocal(){ try{ const r=localStorage.getItem(LS_DATA); if(r)return JSON.parse(r);}catch(e){} return null; }
 function touch(){ STATE.meta.lastModified=nowISO(); STATE.meta.lastModifiedBy=$("#editorName").value.trim()||STATE.meta.lastModifiedBy||""; }
-function mutate(){ touch(); saveLocal(); render(); }
+function mutate(){ touch(); saveLocal(); render(); driveMarkDirty(); }
 
 /* データ健全化(読込時の後方互換) */
 function sanitize(data){
@@ -714,7 +735,7 @@ async function openFile(){
     if(!await verifyPerm(h,false))return;
     const f=await h.getFile(); const txt=await f.text();
     STATE=sanitize(JSON.parse(txt)); fileHandle=h; fileName=f.name; fileLastModified=f.lastModified;
-    await idbSet("dataFile",h); applyEditorNameFromState(); saveLocal(); render();
+    await idbSet("dataFile",h); applyEditorNameFromState(); saveLocal(); render(); driveMarkDirty();
     toast("ファイルを読み込みました："+f.name);
   }catch(e){ if(e&&e.name!=="AbortError")toast("読み込みに失敗しました"); }
 }
@@ -745,7 +766,7 @@ async function reloadFile(){
   if(!fileHandle)return;
   try{ if(!await verifyPerm(fileHandle,false))return;
     const f=await fileHandle.getFile(); STATE=sanitize(JSON.parse(await f.text())); fileLastModified=f.lastModified;
-    applyEditorNameFromState(); saveLocal(); render(); toast("最新の内容を再読込しました");
+    applyEditorNameFromState(); saveLocal(); render(); driveMarkDirty(); toast("最新の内容を再読込しました");
   }catch(e){ toast("再読込に失敗しました"); }
 }
 async function tryRelinkHandle(){
@@ -775,7 +796,7 @@ async function exportJson(){
 function importJson(){ $("#fileInput").click(); }
 $("#fileInput").addEventListener("change",e=>{
   const f=e.target.files[0]; if(!f)return; const rd=new FileReader();
-  rd.onload=()=>{ try{ STATE=sanitize(JSON.parse(rd.result)); applyEditorNameFromState(); saveLocal(); render(); toast("JSONを読み込みました"); }
+  rd.onload=()=>{ try{ STATE=sanitize(JSON.parse(rd.result)); applyEditorNameFromState(); saveLocal(); render(); driveMarkDirty(); toast("JSONを読み込みました"); }
     catch(err){ toast("JSONの形式が不正です"); } };
   rd.readAsText(f); e.target.value="";
 });
@@ -1012,8 +1033,11 @@ function renderDash(){
 function renderFileStat(){
   const s=$("#fileStat"); const m=STATE.meta;
   let parts=[];
+  const di=driveEnabled?driveStatusInfo():null;
+  if(di){ parts.push(`<span class="pill drive" data-drive title="Googleドライブ同期"><span class="dstat ${di.cls}">☁ ${esc(di.txt)}</span></span>`); }
   if(fileHandle){ parts.push(`<span class="pill live">● ${esc(fileName)}</span>`); }
-  else if(supportsFS){ parts.push(`<span class="pill">未接続</span>`); }
+  else if(supportsFS&&!di){ parts.push(`<span class="pill">未接続</span>`); }
+  const mini=$("#driveMini"); mini.classList.toggle("hide",!di); if(di){ mini.className="drivemini "+di.cls; mini.title="Googleドライブ："+di.txt; }
   parts.push(`最終更新 <b>${fmtStamp(m.lastModified)}</b>${m.lastModifiedBy?` / ${esc(m.lastModifiedBy)}`:""}`);
   s.innerHTML=parts.join(" ");
   $("#rangePill").textContent=`${(STATE.meta.rangeStart||"").replace(/-/g,"/")} 〜 ${(STATE.meta.rangeEnd||"").replace(/-/g,"/")}`;
@@ -1028,7 +1052,7 @@ function renderLegend(){
     <span class="it">色＝学校ごと</span>
     <span style="width:14px"></span>
     <span class="it">⚠ 超過</span><span class="it">⏰ 7日以内</span><span class="it">✓ 完了</span>
-    ${supportsFS?"":'<span style="margin-left:auto;color:var(--warn)">※このブラウザは直接ファイル保存に非対応。JSON書き出し/読み込みをご利用ください。</span>'}`;
+    ${supportsFS||(driveEnabled&&DRV.connected)?"":'<span style="margin-left:auto;color:var(--warn)">※このブラウザは直接ファイル保存に非対応。JSON書き出し/読み込みをご利用ください。</span>'}`;
 }
 
 /* ===================== リスト表示（スマホ向け） ===================== */
@@ -1447,6 +1471,14 @@ $("#importJson").onclick=importJson;
 
 $("#editorName").addEventListener("change",()=>{ localStorage.setItem(LS_EDITOR,$("#editorName").value.trim()); });
 
+/* Googleドライブ：ボタン・自動同期のきっかけ */
+$("#driveBtn").onclick=openDriveModal;
+$("#driveMini").onclick=openDriveModal;
+$("#fileStat").addEventListener("click",e=>{ if(e.target.closest("[data-drive]"))openDriveModal(); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&driveEnabled&&DRV.connected){ if(!driveEnsureAuth())driveSync("focus"); } });
+window.addEventListener("online",()=>{ if(driveEnabled&&DRV.connected)driveSync("online"); });
+setInterval(()=>{ if(document.visibilityState==="visible"&&driveEnabled&&DRV.connected)driveSync("poll"); },3*60*1000);
+
 /* 表示切替・メニュー（スマホ） */
 $("#viewToggle").addEventListener("click",e=>{ const b=e.target.closest("[data-view]"); if(b){ $("header").classList.remove("menuopen"); setView(b.dataset.view); } });
 mqNarrow.addEventListener("change",()=>{ applyView(); render(); });
@@ -1483,16 +1515,194 @@ function seed(){
   STATE.schools.forEach(s=>expanded.add(s.id)); mutate(); toast("サンプルを入れました");
 }
 
+/* ===================== Google Drive 同期 ===================== */
+// Google Cloud で発行した「ウェブアプリケーション」のクライアントID。空のままなら同期機能は表示されない。
+const GOOGLE_CLIENT_ID="";
+const DRIVE_SCOPE="https://www.googleapis.com/auth/drive.file"; // このアプリが作成したファイルにだけアクセス
+const DRIVE_FILE_NAME="juken-tracker-data.json";
+const LS_DRIVE="juken_drive", LS_DRIVE_TOKEN="juken_drive_token";
+const DAPI="https://www.googleapis.com/drive/v3/files", DUP="https://www.googleapis.com/upload/drive/v3/files";
+const driveEnabled=!!GOOGLE_CLIENT_ID && location.protocol==="https:";
+let DRV=Object.assign({connected:false,fileId:"",version:"",dirty:false,lastSync:""},(()=>{ try{ return JSON.parse(localStorage.getItem(LS_DRIVE)||"{}"); }catch(e){ return {}; } })());
+let driveStatus="idle";   // idle | syncing | ok | offline | auth | error
+let driveTimer=null, driveBusy=false, editSeq=0;
+class DriveAuthError extends Error{}
+
+function driveSaveCfg(){ try{ localStorage.setItem(LS_DRIVE,JSON.stringify(DRV)); }catch(e){} }
+function driveRedirectUri(){ return location.origin+location.pathname.replace(/index\.html$/,""); }
+function driveToken(){ try{ const t=JSON.parse(localStorage.getItem(LS_DRIVE_TOKEN)||"null"); if(t&&t.exp>Date.now()+60000)return t.token; }catch(e){} return null; }
+function overlayOpen(){ return !!document.querySelector(".overlay.open"); }
+function silentTriedRecently(){ return Date.now()-parseInt(sessionStorage.getItem("juken_oauth_silent_at")||"0",10)<10*60*1000; }
+
+/* Googleのログイン画面へ移動（ポップアップを使わない方式：iPhoneのホーム画面アプリでも動く） */
+function driveAuthRedirect(silent){
+  const st=uid(); sessionStorage.setItem("juken_oauth_state",st);
+  if(silent)sessionStorage.setItem("juken_oauth_silent_at",String(Date.now()));
+  const p=new URLSearchParams({client_id:GOOGLE_CLIENT_ID,redirect_uri:driveRedirectUri(),response_type:"token",
+    scope:DRIVE_SCOPE,include_granted_scopes:"true",state:st});
+  if(silent)p.set("prompt","none");
+  location.href="https://accounts.google.com/o/oauth2/v2/auth?"+p.toString();
+}
+/* ログイン画面から戻ってきたときのURL(#access_token=...)を処理 */
+function driveHandleRedirect(){
+  if(!location.hash||location.hash.length<2)return;
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(!h.has("access_token")&&!h.has("error"))return;
+  history.replaceState(null,"",location.pathname+location.search); // トークンをURLから消す
+  const st=sessionStorage.getItem("juken_oauth_state"); sessionStorage.removeItem("juken_oauth_state");
+  if(!st||h.get("state")!==st){ toast("Googleからの応答を確認できませんでした"); return; }
+  if(h.has("error")){
+    driveStatus="auth";
+    if(!/^(interaction|login|consent)_required$/.test(h.get("error")))toast("Googleドライブへの接続がキャンセルされました");
+    return;
+  }
+  try{ localStorage.setItem(LS_DRIVE_TOKEN,JSON.stringify({token:h.get("access_token"),exp:Date.now()+parseInt(h.get("expires_in")||"3600",10)*1000})); }catch(e){}
+  if(!DRV.connected){ DRV.connected=true; driveSaveCfg(); }
+}
+
+async function gfetch(url,opt){
+  opt=opt||{}; const tok=driveToken(); if(!tok)throw new DriveAuthError("no token");
+  opt.headers=Object.assign({},opt.headers,{Authorization:"Bearer "+tok});
+  const r=await fetch(url,opt);
+  if(r.status===401){ localStorage.removeItem(LS_DRIVE_TOKEN); throw new DriveAuthError("401"); }
+  if(!r.ok){ const e=new Error("HTTP "+r.status); e.status=r.status; throw e; }
+  return r;
+}
+async function driveMeta(id){ return (await gfetch(`${DAPI}/${id}?fields=id,name,version,modifiedTime,trashed`)).json(); }
+async function driveDownload(id){ return sanitize(JSON.parse(await (await gfetch(`${DAPI}/${id}?alt=media`)).text())); }
+async function driveFind(){
+  const q=encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+  const j=await (await gfetch(`${DAPI}?q=${q}&spaces=drive&orderBy=${encodeURIComponent("modifiedTime desc")}&fields=${encodeURIComponent("files(id,name,version,modifiedTime)")}`)).json();
+  return (j.files&&j.files[0])||null;
+}
+async function driveCreate(){
+  const b="juken"+uid(), meta={name:DRIVE_FILE_NAME,mimeType:"application/json"};
+  const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(STATE,null,2)}\r\n--${b}--`;
+  return (await gfetch(`${DUP}?uploadType=multipart&fields=id,version,modifiedTime`,{method:"POST",headers:{"Content-Type":`multipart/related; boundary=${b}`},body})).json();
+}
+/* この端末の内容をドライブへ保存（保存中に編集された場合は「同期待ち」のまま残す） */
+async function drivePush(){
+  const seq=editSeq;
+  const r=await (await gfetch(`${DUP}/${DRV.fileId}?uploadType=media&fields=id,version,modifiedTime`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(STATE,null,2)})).json();
+  DRV.version=String(r.version); if(seq===editSeq)DRV.dirty=false; DRV.lastSync=nowISO(); driveSaveCfg();
+}
+function driveApplyRemote(data,meta){
+  STATE=data; saveLocal(); DRV.version=String(meta.version); DRV.dirty=false; DRV.lastSync=nowISO(); driveSaveCfg(); render();
+}
+
+async function driveSync(reason){
+  if(!driveEnabled||!DRV.connected||driveBusy)return;
+  if(reason!=="manual"&&overlayOpen()){ driveSchedule(5000); return; } // 編集画面を開いている間は待つ
+  if(!navigator.onLine){ driveStatus="offline"; renderFileStat(); return; }
+  if(!driveToken()){ driveStatus="auth"; renderFileStat(); return; }
+  driveBusy=true; driveStatus="syncing"; renderFileStat();
+  try{
+    let meta=null;
+    if(DRV.fileId){
+      try{ meta=await driveMeta(DRV.fileId); }catch(e){ if(e.status!==404)throw e; }
+      if(!meta||meta.trashed){ DRV.fileId=""; DRV.version=""; driveSaveCfg(); meta=null; }
+    }
+    if(!DRV.fileId){
+      const f=await driveFind();
+      if(f){
+        const remote=await driveDownload(f.id); DRV.fileId=f.id; driveSaveCfg();
+        const localHas=STATE.schools.length>0||(STATE.decisions||[]).length>0;
+        const same=JSON.stringify(remote.schools)===JSON.stringify(STATE.schools)&&JSON.stringify(remote.decisions)===JSON.stringify(STATE.decisions);
+        if(localHas&&!same&&!confirm("Googleドライブに保存済みのデータがあります。\n\n［OK］ドライブのデータを読み込む（この端末の内容は置き換え）\n［キャンセル］この端末の内容でドライブを上書き")){
+          await drivePush(); toast("この端末の内容をドライブに保存しました");
+        } else { driveApplyRemote(remote,f); toast("ドライブからデータを読み込みました"); }
+      } else {
+        const seq=editSeq; const r=await driveCreate();
+        DRV.fileId=r.id; DRV.version=String(r.version); if(seq===editSeq)DRV.dirty=false; DRV.lastSync=nowISO(); driveSaveCfg();
+        toast("ドライブに保存ファイルを作成しました");
+      }
+    } else {
+      const remoteChanged=String(meta.version)!==DRV.version;
+      if(remoteChanged&&DRV.dirty){
+        if(confirm("この端末とドライブの両方に変更があります（別の端末でも編集された可能性があります）。\n\n［OK］ドライブの内容を読み込む（この端末の変更は破棄）\n［キャンセル］この端末の内容でドライブを上書き")){
+          driveApplyRemote(await driveDownload(DRV.fileId),meta); toast("ドライブの内容を読み込みました");
+        } else { await drivePush(); toast("この端末の内容でドライブを上書きしました"); }
+      } else if(remoteChanged){
+        driveApplyRemote(await driveDownload(DRV.fileId),meta);
+        if(reason!=="init")toast("ドライブから最新の内容を読み込みました");
+      } else if(DRV.dirty){
+        await drivePush();
+      } else { DRV.lastSync=nowISO(); driveSaveCfg(); }
+    }
+    driveStatus="ok";
+  }catch(e){
+    if(e instanceof DriveAuthError)driveStatus="auth";
+    else if(!navigator.onLine||e instanceof TypeError)driveStatus="offline";
+    else driveStatus="error";
+    if(reason==="manual")toast(driveStatus==="auth"?"Googleへの再接続が必要です":driveStatus==="offline"?"オフラインのため同期できません":"同期に失敗しました");
+  }finally{
+    driveBusy=false; renderFileStat();
+    if(DRV.dirty&&driveStatus==="ok")driveSchedule(1500);
+    if($("#driveOverlay").classList.contains("open"))renderDriveModal();
+  }
+}
+function driveSchedule(ms){ clearTimeout(driveTimer); driveTimer=setTimeout(()=>driveSync("auto"),ms); }
+/* 編集のたびに呼ばれる：少し待ってからドライブへ保存 */
+function driveMarkDirty(){ if(!driveEnabled||!DRV.connected)return; editSeq++; DRV.dirty=true; driveSaveCfg(); driveSchedule(2000); }
+/* トークン切れ：画面を開き直したときなどに自動で再ログイン（Googleにログイン済みなら一瞬で戻る） */
+function driveEnsureAuth(){
+  if(!driveEnabled||!DRV.connected||driveToken()||!navigator.onLine||overlayOpen()||silentTriedRecently())return false;
+  driveAuthRedirect(true); return true;
+}
+function driveStatusInfo(){
+  if(!DRV.connected)return null;
+  if(driveStatus==="syncing")return {cls:"sync",txt:"同期中…"};
+  if(driveStatus==="auth")return {cls:"bad",txt:"再接続が必要"};
+  if(driveStatus==="offline")return {cls:"warn",txt:DRV.dirty?"オフライン（未同期の変更あり）":"オフライン"};
+  if(driveStatus==="error")return {cls:"bad",txt:"同期エラー"};
+  if(DRV.dirty)return {cls:"warn",txt:"同期待ち"};
+  return {cls:"ok",txt:DRV.lastSync?"同期済み "+fmtStamp(DRV.lastSync):"接続済み"};
+}
+function renderDriveModal(){
+  const b=$("#driveBody"), si=driveStatusInfo();
+  if(!DRV.connected){
+    b.innerHTML=`<p style="margin:0 0 10px">Googleドライブにデータを保存して、Windows・Mac・iPhone・iPad で自動的に同じ内容を使えるようにします。</p>
+      <ul style="margin:0 0 12px;padding-left:20px;font-size:13px;color:var(--muted)">
+        <li>ドライブに「${DRIVE_FILE_NAME}」というファイルを1つ作り、そこに保存します</li>
+        <li>このアプリが作成したファイル以外にはアクセスしません</li>
+        <li>編集すると数秒後に自動保存、アプリを開いたときに自動で最新を読み込みます</li>
+        <li>各端末で最初に1回だけ、この「接続」を行ってください</li></ul>
+      <button class="btn primary" id="driveConnect" style="width:100%;justify-content:center;min-height:44px">Googleドライブに接続</button>`;
+    $("#driveConnect").onclick=()=>{ sessionStorage.removeItem("juken_oauth_silent_at"); driveAuthRedirect(false); };
+    return;
+  }
+  b.innerHTML=`<div class="kvl"><span>状態</span><b><span class="dstat ${si.cls}">● ${esc(si.txt)}</span></b></div>
+    <div class="kvl"><span>最終同期</span><b>${DRV.lastSync?fmtStamp(DRV.lastSync):"—"}</b></div>
+    <div class="kvl"><span>保存先</span><b>${DRV.fileId?`<a href="https://drive.google.com/file/d/${encodeURIComponent(DRV.fileId)}/view" target="_blank" rel="noopener">${DRIVE_FILE_NAME}</a>`:"（未作成）"}</b></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+      ${driveStatus==="auth"||!driveToken()?`<button class="btn primary" id="driveReauth">Googleに再接続</button>`:`<button class="btn primary" id="driveNow">今すぐ同期</button>`}
+      <button class="btn del" id="driveDisconnect" style="margin-left:auto">この端末の接続を解除</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:12px 0 0">同じ時間に2台で編集した場合は、上書きする前に確認が表示されます（自動での統合はしません）。</p>`;
+  const nb=$("#driveNow"); if(nb)nb.onclick=()=>driveSync("manual");
+  const rb=$("#driveReauth"); if(rb)rb.onclick=()=>{ sessionStorage.removeItem("juken_oauth_silent_at"); driveAuthRedirect(false); };
+  $("#driveDisconnect").onclick=()=>{
+    if(!confirm("この端末とGoogleドライブの接続を解除しますか？\n（ドライブ上のファイルとこの端末のデータは消えません）"))return;
+    const tok=driveToken(); if(tok)fetch("https://oauth2.googleapis.com/revoke?token="+encodeURIComponent(tok),{method:"POST"}).catch(()=>{});
+    localStorage.removeItem(LS_DRIVE_TOKEN); DRV={connected:false,fileId:"",version:"",dirty:false,lastSync:""}; driveSaveCfg(); driveStatus="idle";
+    renderDriveModal(); render(); toast("接続を解除しました");
+  };
+}
+function openDriveModal(){ renderDriveModal(); $("#driveOverlay").classList.add("open"); }
+
 /* ===================== 起動 ===================== */
 (async function init(){
   applyTheme(localStorage.getItem(LS_THEME)||"auto");
   $("#editorName").value=localStorage.getItem(LS_EDITOR)||"";
   STATE=sanitize(loadLocal()||defaultState());
   if(!supportsFS)$$(".fsonly").forEach(b=>b.classList.add("hide"));
+  if(!driveEnabled)$$(".driveonly").forEach(b=>b.classList.add("hide"));
+  if(driveEnabled)driveHandleRedirect();
   if(IS_IOS)$("#fileInput").removeAttribute("accept"); // iOSでは.jsonが選択不可になる場合があるため
   applyView();
   await tryRelinkHandle();
   render();
+  if(driveEnabled&&DRV.connected){ if(!driveEnsureAuth())driveSync("init"); }
   if("serviceWorker" in navigator && location.protocol==="https:"){
     navigator.serviceWorker.register("sw.js").catch(()=>{});
   }
