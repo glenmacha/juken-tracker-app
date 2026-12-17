@@ -2,7 +2,7 @@
    - アプリ本体（同じサイト内のファイル）は「ネットワーク優先・失敗時はキャッシュ」
      → オンラインなら常に最新版、オフラインでも前回の版で起動できる
    - 外部サイト（Google など）への通信には一切手を出さない */
-const CACHE = "juken-tracker-v1";
+const CACHE = "juken-tracker-v2";
 const ASSETS = [
   "./",
   "./index.html",
