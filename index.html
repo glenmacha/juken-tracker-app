@@ -402,6 +402,12 @@
   .lv-dec{--sc:var(--danger); background:color-mix(in srgb,var(--danger) 7%, var(--panel))}
   .lv-dec .lv-head{cursor:default}
   .lv-sectitle{font-size:12px; font-weight:700; color:var(--muted); margin:4px 4px 8px; display:flex; align-items:center; gap:8px}
+  .expandall{margin-left:auto; white-space:nowrap; font-weight:600}
+  .corner{gap:6px}
+  .corner .expandall{font-size:11px; padding:3px 7px}
+  .cornerlbl{white-space:nowrap}
+  @media (max-width:700px){ .corner .cornerlbl{display:none} .corner .ealong{display:none} .corner .expandall{margin:0 auto} }
+  body.printing .expandall{display:none}
   .lv-addschool{width:100%; justify-content:center; min-height:46px; margin-top:4px}
 
   /* ---------- タッチ端末：タップ領域・iOSの入力ズーム対策 ---------- */
@@ -715,6 +721,13 @@ let fileHandle=null;       // File System Access ハンドル
 let fileLastModified=0;    // 最終読込/保存時の mtime
 let fileName="";           // 表示名
 const expanded=new Set();  // 展開中の学校id
+// 全学校の一括 展開／折りたたみ：1校でも閉じていれば「すべて展開」、全部開いていれば「すべて折りたたむ」
+function allExpanded(){ return STATE.schools.length>0 && STATE.schools.every(s=>expanded.has(s.id)); }
+function expandAllBtn(){ if(!STATE.schools.length)return"";
+  const all=allExpanded();
+  return `<button type="button" class="btn sm expandall" data-expandall title="${all?"すべての学校のタスクを折りたたむ":"すべての学校のタスクを展開する"}">${all?'▲ <span class="ealong">すべて</span>折りたたむ':'▼ <span class="ealong">すべて</span>展開'}</button>`; }
+function toggleExpandAll(){ if(allExpanded())expanded.clear(); else STATE.schools.forEach(s=>expanded.add(s.id)); render(); }
+document.addEventListener("click",e=>{ if(e.target.closest("[data-expandall]")){ e.preventDefault(); toggleExpandAll(); } });
 let DAY_W=34;              // 1日の横幅(px)。印刷時はA3幅に合わせて縮める
 const IS_IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const IS_TOUCH=window.matchMedia("(pointer:coarse)").matches;
@@ -903,7 +916,7 @@ function clampIdx(i,days){ return Math.max(0,Math.min(days.length-1,i)); }
 
 function renderAxis(days){
   const axis=$("#axis");
-  if(!days.length){ axis.innerHTML=`<div class="corner">学校＼日付</div><div style="padding:10px;color:var(--muted)">期間が未設定です</div>`; return; }
+  if(!days.length){ axis.innerHTML=`<div class="corner"><span class="cornerlbl">学校＼日付</span>${expandAllBtn()}</div><div style="padding:10px;color:var(--muted)">期間が未設定です</div>`; return; }
   // months
   let months="",cur=null,start=0;
   const groups=[];
@@ -916,7 +929,7 @@ function renderAxis(days){
     if(d.getTime()===today.getTime())cls.push("today");
     daysHtml+=`<div class="${cls.join(" ")}"${hol?` title="${esc(hol)}"`:""}><span class="dn">${d.getDate()}</span><span class="wd">${hol?"祝":WD[wd]}</span></div>`; });
   const totalW=days.length*DAY_W;
-  axis.innerHTML=`<div class="corner">学校＼日付</div>
+  axis.innerHTML=`<div class="corner"><span class="cornerlbl">学校＼日付</span>${expandAllBtn()}</div>
     <div class="axcol"><div class="months" style="width:${totalW}px">${months}</div>
     <div class="days" style="width:${totalW}px">${daysHtml}</div></div>`;
 }
@@ -1214,7 +1227,7 @@ function renderList(){
       <button class="btn sm" data-editdecisions>${decs.length?"✎ 編集":"＋ 追加"}</button></div>`;
   if(decs.length){ h+=`<ul class="lv-tasks">`+decs.map(t=>lvTaskHtml(t,`data-dcheck="${t.id}"`,`data-decision="${t.id}"`)).join("")+`</ul>`; }
   h+=`</div>`;
-  h+=`<div class="lv-sectitle">学校（${STATE.schools.length}）</div>`;
+  h+=`<div class="lv-sectitle">学校（${STATE.schools.length}）${expandAllBtn()}</div>`;
   STATE.schools.forEach((sc,si)=>{
     const isExp=expanded.has(sc.id);
     const total=sc.tasks.filter(hasDate).length, done=sc.tasks.filter(t=>hasDate(t)&&t.done).length;
