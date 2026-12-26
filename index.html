@@ -1890,7 +1890,18 @@ function openDriveModal(){ renderDriveModal(); $("#driveOverlay").classList.add(
   render();
   if(driveEnabled&&DRV.connected){ if(!driveEnsureAuth())driveSync("init"); }
   if("serviceWorker" in navigator && location.protocol==="https:"){
-    navigator.serviceWorker.register("sw.js").catch(()=>{});
+    const hadController=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register("sw.js").then(reg=>{
+      // アプリに戻るたびに新しい版がないか確認する
+      document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible")reg.update().catch(()=>{}); });
+    }).catch(()=>{});
+    // 新しい版に切り替わったら読み込み直す（編集画面を開いている間は、閉じてから）
+    let reloading=false;
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{
+      if(!hadController||reloading)return; reloading=true;
+      const go=()=>{ if(overlayOpen()){ setTimeout(go,3000); return; } toast("新しいバージョンに更新します"); setTimeout(()=>location.reload(),800); };
+      go();
+    });
   }
 })();
 </script>
