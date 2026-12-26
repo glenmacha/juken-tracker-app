@@ -139,6 +139,14 @@
   .row.schoolhdr .schoolname{flex:none; width:100%; overflow:hidden}
   .row.schoolhdr .schoolmeta{margin-left:20px; justify-content:flex-start; gap:5px; flex-wrap:nowrap}
   .row.schoolhdr .fmtbadge{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:70px}
+  /* ボタン類は縮めず折り返さない。幅が足りないときは出願形式バッジが先に縮む */
+  .row.schoolhdr .schoolmeta{min-width:0}
+  .row.schoolhdr .schoolmeta>*{flex:0 0 auto; white-space:nowrap}
+  .row.schoolhdr .schoolmeta>.fmtbadge{flex:0 1 auto; min-width:1.6em}
+  .actbtn{white-space:nowrap}
+  .row.schoolhdr .schoolmeta{margin-left:14px; gap:4px}
+  .row.schoolhdr .schoolmeta .btn.sm{padding:3px 6px}
+  .row.schoolhdr .schoolmeta .reorder .btn{padding:1px 4px}
   .ring{font-size:11px; color:var(--muted); white-space:nowrap}
   .fmtbadge{font-size:10px; padding:1px 6px; border-radius:999px; border:1px solid var(--line); color:var(--muted)}
   .examchip{flex:0 0 auto; font-size:11px; font-weight:700; white-space:nowrap; margin-left:4px; padding:1px 8px; border-radius:999px;
