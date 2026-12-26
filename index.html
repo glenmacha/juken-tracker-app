@@ -438,8 +438,8 @@
     .drivemini{display:inline-flex}
     .brandlong{display:none}
     /* ヘッダー1段目：アイコン類は1行に保ち、タイトルが縮む */
-    header .toprow:first-child{gap:6px}
-    header .toprow:first-child>.spacer{display:none}
+    header .toprow.mainrow{gap:6px}
+    header .toprow.mainrow>.spacer{display:none}
     .brand{flex:1 1 0; min-width:0; overflow:hidden}
     .brand>span:not(.dot):not(.demotag){min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
     .brand .dot{flex:0 0 auto}
@@ -490,7 +490,7 @@
 </head>
 <body>
 <header>
-  <div class="toprow">
+  <div class="toprow mainrow">
     <div class="brand"><span class="dot"></span><span><span class="brandlong">中学受験 </span>手続きトラッカー</span></div>
     <span class="pill" id="rangePill"></span>
     <div class="spacer"></div>
