@@ -353,6 +353,8 @@
   .viewtoggle button{border:0; background:var(--panel); color:var(--muted); padding:6px 11px; font-size:12px; font-weight:600}
   .viewtoggle button.on{background:var(--accent); color:#fff}
   .menubtn{display:none}
+  .vshort{display:none}
+  @media (max-width:380px){ .vlong{display:none} .vshort{display:inline} }
   .dashsum{display:none}
 
   /* ---------- リスト表示（スマホ向け） ---------- */
@@ -429,6 +431,13 @@
     .menubtn{display:inline-flex}
     .drivemini{display:inline-flex}
     .brandlong{display:none}
+    /* ヘッダー1段目：アイコン類は1行に保ち、タイトルが縮む */
+    header .toprow:first-child{gap:6px}
+    header .toprow:first-child>.spacer{display:none}
+    .brand{flex:1 1 0; min-width:0; overflow:hidden}
+    .brand>span:not(.dot):not(.demotag){min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+    .brand .dot{flex:0 0 auto}
+    .drivemini{font-size:14px; padding:4px 7px}
     header:not(.menuopen) #themeBtn{display:none}
     .viewtoggle button{padding:6px 9px}
     header .toolrow, header .namewrap{display:none}
@@ -463,7 +472,8 @@
     /* スマホのタイムラインは閲覧用：左列は名前と編集のみ */
     .leftcell{overflow:hidden}
     .row.schoolhdr .schoolmeta .actbtn,.row.schoolhdr .schoolmeta .reorder,.row.schoolhdr .fmtbadge,
-    .row.schoolhdr .examchip,.row.schoolhdr .ampm,.row.schoolhdr .inactbadge,.row.sub .subreorder,.row.schoolhdr [data-exams]{display:none}
+    .row.schoolhdr .examchip,.row.schoolhdr .ampm,.row.schoolhdr .inactbadge,.row.sub .subreorder,.row.schoolhdr [data-exams],
+    .row.schoolhdr .schoolmeta .guidelink{display:none}
     .row.schoolhdr .schoolmeta{margin-left:20px; gap:10px}
     .row2>*{min-width:100%}
     /* 詳細はボトムシート */
@@ -481,7 +491,7 @@
     <div class="namewrap">編集者 <input id="editorName" placeholder="お名前" maxlength="12" /></div>
     <button type="button" class="drivemini hide" id="driveMini" title="Googleドライブ同期">☁</button>
     <div class="viewtoggle" id="viewToggle">
-      <button type="button" data-view="list" title="リスト表示">リスト</button><button type="button" data-view="timeline" title="タイムライン表示">タイムライン</button>
+      <button type="button" data-view="list" title="リスト表示">リスト</button><button type="button" data-view="timeline" title="タイムライン表示"><span class="vlong">タイムライン</span><span class="vshort">日程</span></button>
     </div>
     <button class="btn ghost sm" id="themeBtn" title="テーマ切替">🌓</button>
     <button class="btn sm menubtn" id="menuBtn" title="メニュー" aria-label="メニュー">☰</button>
