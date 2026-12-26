@@ -21,7 +21,7 @@
     --weekend:#f1f3f7; --sat:#eef4fb; --sun:#fdf1f1;
     --ok:#16a34a; --warn:#f59e0b; --danger:#ef4444;
     --shadow:0 6px 24px rgba(20,30,60,.12);
-    --leftw:288px; --dayw:34px; --axisday:40px; --axismon:24px;
+    --leftw:330px; --dayw:34px; --axisday:40px; --axismon:24px;
     /* category colors */
     --c-apply:#4c6ef5; --c-doc:#0ea5a4; --c-fee:#f59e0b; --c-exam:#8b5cf6; --c-result:#ec4899; --c-enroll:#3b82f6;
   }
@@ -65,7 +65,8 @@
   .btn.ghost:hover{background:var(--panel2); border-color:var(--line)}
 
   /* ---------- Header ---------- */
-  header{background:var(--panel); border-bottom:1px solid var(--line); padding:calc(10px + env(safe-area-inset-top)) 16px 10px; flex:0 0 auto}
+  /* 上部に固定・不透明のまま：iOS 26 のホーム画面アプリは、固定された不透明なバーが無いページの上部をぼかすため */
+  header{position:sticky; top:0; z-index:50; background-color:var(--panel); border-bottom:1px solid var(--line); padding:calc(10px + env(safe-area-inset-top)) 16px 10px; flex:0 0 auto}
   .toprow{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
   .brand{font-weight:800; font-size:16px; letter-spacing:.02em; display:flex; align-items:center; gap:8px}
   .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent)}
@@ -295,13 +296,39 @@
   body.printing .decisionrow{break-inside:avoid; page-break-inside:avoid}
   body.printing .axis, body.printing .corner, body.printing .leftcell{position:static !important}
   body.printing .schoolmeta .reorder, body.printing .schoolmeta .actbtn, body.printing .schoolmeta [data-edit],
-  body.printing .schoolmeta .guidelink, body.printing .caret, body.printing .subreorder, body.printing .addtaskrow{display:none !important}
+  body.printing .schoolmeta .guidelink, body.printing .schoolmeta [data-exams], body.printing .caret, body.printing .subreorder, body.printing .addtaskrow{display:none !important}
   body.printing .decisionrow .after{display:none !important}
   body.printing .row.sub .bar{overflow:visible}
   body.printing .row.sub .bar .barlbl{overflow:visible}
   body.printing .row.sub .bar.lbl-outside .barlbl{position:absolute; left:100%; margin-left:4px; color:var(--ink); white-space:nowrap}
   body.printing .decel .decico{animation:none}
   @media print{ body{margin:0} }
+
+  /* ---------- 過去問 ---------- */
+  .emut{color:var(--muted); font-size:12px}
+  .eok{color:var(--ok)} .eng{color:var(--danger)}
+  .ediff{font-size:11px; font-weight:700} .ediff.ok{color:var(--ok)} .ediff.ng{color:var(--danger)}
+  .ecard{border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:10px; background:var(--panel2)}
+  .ecard-head{display:flex; align-items:center; gap:8px; margin-bottom:8px}
+  .eyear{width:110px; font-weight:700}
+  .egrid{display:grid; grid-template-columns:3.6em repeat(5,minmax(0,1fr)); gap:5px 6px; align-items:center; margin-bottom:8px}
+  .egrid .eh{font-size:11px; color:var(--muted); text-align:center; font-weight:600}
+  .egrid .el{font-size:11px; color:var(--muted); font-weight:600}
+  .egrid .enum{padding:6px 4px; text-align:center; min-width:0}
+  .egrid .etot{text-align:center; font-weight:800; font-size:15px}
+  .egrid .ed{text-align:center; min-height:1em}
+  .lv-exams{border-top:1px solid var(--line); padding:10px 12px 12px 16px}
+  .lv-exhead{display:flex; align-items:center; gap:8px; margin-bottom:6px}
+  .etblwrap{overflow-x:auto}
+  .etbl{border-collapse:collapse; width:100%; font-size:13px}
+  .etbl th,.etbl td{padding:4px 3px; text-align:center; border-bottom:1px solid var(--line); white-space:nowrap}
+  .etbl tr:first-child th{font-size:11px; color:var(--muted); font-weight:600}
+  .etbl td small{color:var(--muted); font-size:10px; margin-left:1px}
+  .elegend{font-size:11px; color:var(--muted); margin-top:4px}
+  .ecoms{list-style:none; margin:8px 0 0; padding:0; font-size:12px}
+  .ecoms li{padding:2px 0} .ecoms b{color:var(--muted); margin-right:4px}
+  .enote{margin-top:8px; font-size:13px} .enote>span{display:block; font-size:11px; color:var(--muted); font-weight:700}
+  .enote>div{white-space:pre-wrap; overflow-wrap:anywhere}
 
   /* ---------- Googleドライブ同期 ---------- */
   .dstat{font-weight:700}
@@ -382,7 +409,7 @@
   }
 
   /* タブレット等（タッチ＋広い画面）：タイムライン左列を広げてボタンを収める */
-  @media (pointer:coarse) and (min-width:701px){ :root{--leftw:340px} }
+  @media (pointer:coarse) and (min-width:701px){ :root{--leftw:370px} }
   .alertlist li>span:first-child{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 
   /* ---------- 狭い画面（スマホ） ---------- */
@@ -428,7 +455,7 @@
     /* スマホのタイムラインは閲覧用：左列は名前と編集のみ */
     .leftcell{overflow:hidden}
     .row.schoolhdr .schoolmeta .actbtn,.row.schoolhdr .schoolmeta .reorder,.row.schoolhdr .fmtbadge,
-    .row.schoolhdr .examchip,.row.schoolhdr .ampm,.row.schoolhdr .inactbadge,.row.sub .subreorder{display:none}
+    .row.schoolhdr .examchip,.row.schoolhdr .ampm,.row.schoolhdr .inactbadge,.row.sub .subreorder,.row.schoolhdr [data-exams]{display:none}
     .row.schoolhdr .schoolmeta{margin-left:20px; gap:10px}
     .row2>*{min-width:100%}
     /* 詳細はボトムシート */
@@ -500,13 +527,19 @@
       <div style="font-size:11px;color:var(--muted);margin-top:4px">選んだ学校のタスク構成・日程・出願情報を複製します（学校名は入力してください。完了状態はリセットされます）。</div>
     </div>
     <div class="row2">
-      <div class="field" style="flex:2">
+      <div class="field">
         <label>学校名</label>
         <input class="input" id="f_name" placeholder="例）○○中学校（第1回）" />
       </div>
-      <div class="field" style="flex:3">
+    </div>
+    <div class="row2">
+      <div class="field">
         <label>募集要項ページ URL（任意）</label>
-        <input class="input" id="f_url" type="url" placeholder="https://..." />
+        <input class="input" id="f_url" type="url" inputmode="url" placeholder="https://..." />
+      </div>
+      <div class="field">
+        <label>出願サイト URL（任意）</label>
+        <input class="input" id="f_apply" type="url" inputmode="url" placeholder="https://..." />
       </div>
     </div>
     <div class="field">
@@ -541,6 +574,23 @@
       <button class="btn del hide" id="deleteSchool">この学校を削除</button>
       <button class="btn" data-close>キャンセル</button>
       <button class="btn primary" id="saveSchool">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Past exams modal -->
+<div class="overlay" id="examOverlay">
+  <div class="modal">
+    <h3 id="examTitle">📚 過去問<button class="btn ghost close" data-close>✕</button></h3>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">年度ごとに、教科別の得点と合格最低点を記録します。合計（得点）は自動計算です。空欄の教科は計算に含めません。</div>
+    <div id="e_items"></div>
+    <button class="btn sm" id="addExamBtn" style="margin-top:8px">＋ 年度を追加</button>
+    <div class="field" style="margin-top:18px"><label>年度を通した傾向</label><textarea class="input" id="e_trend" rows="3" placeholder="例）算数の大問1・2は計算と小問集合で安定。後半の図形が難化傾向"></textarea></div>
+    <div class="field"><label>気付き・対策</label><textarea class="input" id="e_measures" rows="3" placeholder="例）理科は時間不足。計算問題から先に解く"></textarea></div>
+    <div class="field"><label>コメント</label><textarea class="input" id="e_comment" rows="2"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" data-close>キャンセル</button>
+      <button class="btn primary" id="saveExams">保存</button>
     </div>
   </div>
 </div>
@@ -671,8 +721,21 @@ function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("sh
 
 function blankSchool(){
   return {id:uid(),name:"",color:PALETTE[(STATE?.schools.length||0)%PALETTE.length],order:STATE?STATE.schools.length:0,
-    active:true,url:"",applicationFormat:"",documents:{report:false,gradeCopy:false,selfReport:false},tasks:DEFAULT_TASKS.map(newTask)};
+    active:true,url:"",applyUrl:"",applicationFormat:"",documents:{report:false,gradeCopy:false,selfReport:false},tasks:DEFAULT_TASKS.map(newTask),
+    pastExams:[],examNotes:{trend:"",measures:"",comment:""}};
 }
+/* ===== 過去問 ===== */
+const SUBJ=[["jp","国語"],["math","算数"],["soc","社会"],["sci","理科"]];
+function numOrNull(v){ if(v===null||v===undefined)return null;
+  const t=String(v).replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[^\d.\-]/g,""); // 全角数字も受け付ける
+  if(!/\d/.test(t))return null; const n=Number(t); return isFinite(n)?n:null; }
+function newExam(r){ r=r||{}; const sc=r.scores||{}, mn=r.mins||{};
+  const o={id:r.id||uid(),year:r.year!==undefined&&r.year!==null?String(r.year):"",scores:{},mins:{},comment:r.comment||""};
+  SUBJ.forEach(([k])=>{ o.scores[k]=numOrNull(sc[k]); o.mins[k]=numOrNull(mn[k]); }); o.mins.total=numOrNull(mn.total);
+  return o; }
+function examTotal(r){ const v=SUBJ.map(([k])=>r.scores[k]).filter(x=>x!==null); return v.length?Math.round(v.reduce((a,b)=>a+b,0)*10)/10:null; }
+function fmtNum(v){ return v===null||v===undefined?"":String(v); }
+function diffHtml(score,min){ if(score===null||min===null)return""; const d=Math.round((score-min)*10)/10; return `<span class="ediff ${d>=0?"ok":"ng"}">${d>=0?"+":""}${d}</span>`; }
 function defaultState(){
   return {meta:{version:1,rangeStart:"2026-12-01",rangeEnd:"2027-02-28",lastModified:"",lastModifiedBy:""},schools:[],decisions:[]};
 }
@@ -697,20 +760,27 @@ function mutate(){ touch(); saveLocal(); render(); driveMarkDirty(); }
 
 /* データ健全化(読込時の後方互換) */
 function sanitize(data){
-  const s=defaultState();
-  if(data&&data.meta)Object.assign(s.meta,data.meta);
+  // 知らない項目も消さずに残す（将来の版で増えた項目を、古い版で保存しても失わないため）
+  const s=Object.assign(defaultState(),(data&&typeof data==="object")?data:{});
+  s.meta=Object.assign(defaultState().meta,(data&&data.meta)||{});
+  s.schools=[];
   if(data&&Array.isArray(data.schools)){
     s.schools=data.schools.map((sc,i)=>{
-      const n=blankSchool(); n.id=sc.id||uid(); n.name=sc.name||""; n.color=sc.color||PALETTE[i%PALETTE.length];
+      const n=Object.assign(blankSchool(),(sc&&typeof sc==="object")?sc:{}); n.id=sc.id||uid(); n.name=sc.name||""; n.color=sc.color||PALETTE[i%PALETTE.length];
       n.order=typeof sc.order==="number"?sc.order:i; n.applicationFormat=sc.applicationFormat||"";
       n.documents={report:!!(sc.documents&&sc.documents.report),gradeCopy:!!(sc.documents&&sc.documents.gradeCopy),selfReport:!!(sc.documents&&sc.documents.selfReport)};
       n.active=sc.active!==false;
       n.url=typeof sc.url==="string"?sc.url:"";
+      n.applyUrl=typeof sc.applyUrl==="string"?sc.applyUrl:"";
+      n.pastExams=Array.isArray(sc.pastExams)?sc.pastExams.map(newExam):[];
+      const en=(sc.examNotes&&typeof sc.examNotes==="object")?sc.examNotes:{};
+      n.examNotes={trend:en.trend||"",measures:en.measures||"",comment:en.comment||""};
       if(Array.isArray(sc.tasks)&&sc.tasks.length){ n.tasks=sc.tasks.map(newTask); }
       else if(sc.items&&typeof sc.items==="object"){ // 旧形式からの移行
         n.tasks=OLD_ORDER.filter(k=>sc.items[k]).map(k=>newTask(Object.assign({},OLD_META[k],sc.items[k])));
         if(!n.tasks.length)n.tasks=DEFAULT_TASKS.map(newTask);
-      }
+      } else { n.tasks=DEFAULT_TASKS.map(newTask); }
+      delete n.items;
       return n;
     }).sort((a,b)=>a.order-b.order);
   }
@@ -926,6 +996,8 @@ function renderRows(days){
         ${fmt?`<span class="fmtbadge">${fmt}</span>`:""}
         <span class="ring">${done}/${total}</span>
         ${sc.url?`<a class="guidelink" href="${esc(normUrl(sc.url))}" target="_blank" rel="noopener" title="募集要項ページを開く">🔗</a>`:""}
+        ${sc.applyUrl?`<a class="guidelink" href="${esc(normUrl(sc.applyUrl))}" target="_blank" rel="noopener" title="出願サイトを開く">📝</a>`:""}
+        <button class="btn ghost sm" data-exams="${sc.id}" title="過去問の記録${sc.pastExams.length?`（${sc.pastExams.length}件）`:""}">📚</button>
         <button class="btn ghost sm actbtn${sc.active===false?" on":""}" data-toggleactive="${sc.id}" title="${sc.active===false?'有効化してカウントに戻す':'カウント対象から除外（インアクティブ化）'}">${sc.active===false?'復活':'除外'}</button>
         <span class="reorder"><button class="btn ghost" data-up="${sc.id}" title="上へ">▲</button><button class="btn ghost" data-down="${sc.id}" title="下へ">▼</button></span>
         <button class="btn ghost sm" data-edit="${sc.id}" title="編集">✎</button>
@@ -1084,6 +1156,29 @@ function lvTaskHtml(t,checkAttr,itemAttr,no){
     ${t.done?"":statusChip(t)}
   </li>`;
 }
+/* リスト表示：学校カード内の過去問まとめ */
+function examTableHtml(recs){
+  if(!recs.length)return"";
+  const head=`<tr><th>年度</th>${SUBJ.map(([,n])=>`<th>${n[0]}</th>`).join("")}<th>計</th></tr>`;
+  const cell=(v,m)=>`<td>${v===null?'<span class="emut">—</span>':`<b class="${m===null?"":v>=m?"eok":"eng"}">${v}</b>`}${m!==null?`<small>/${m}</small>`:""}</td>`;
+  const rows=recs.map(r=>{ const t=examTotal(r);
+    return `<tr><th>${esc(r.year||"—")}</th>${SUBJ.map(([k])=>cell(r.scores[k],r.mins[k])).join("")}${cell(t,r.mins.total)}</tr>`; }).join("");
+  return `<div class="etblwrap"><table class="etbl">${head}${rows}</table></div>`;
+}
+function lvExamsHtml(sc){
+  const recs=sc.pastExams.slice().sort((a,b)=>String(b.year).localeCompare(String(a.year),undefined,{numeric:true}));
+  const nt=sc.examNotes||{};
+  const notes=[["傾向",nt.trend],["気付き・対策",nt.measures],["コメント",nt.comment]].filter(x=>x[1]);
+  const coms=recs.filter(r=>r.comment);
+  return `<div class="lv-exams">
+    <div class="lv-exhead"><b>📚 過去問</b><span class="emut">${recs.length?recs.length+"年度分":"未記録"}</span>
+      <button class="btn sm" data-exams="${sc.id}" style="margin-left:auto">${recs.length||notes.length?"✎ 記録・編集":"＋ 記録する"}</button></div>
+    ${examTableHtml(recs)}
+    ${recs.length?`<div class="elegend">得点／合格最低点（<span class="eok">●</span>最低点以上 <span class="eng">●</span>未満）</div>`:""}
+    ${coms.length?`<ul class="ecoms">${coms.map(r=>`<li><b>${esc(r.year||"—")}</b> ${esc(r.comment)}</li>`).join("")}</ul>`:""}
+    ${notes.map(([k,v])=>`<div class="enote"><span>${k}</span><div>${esc(v)}</div></div>`).join("")}
+  </div>`;
+}
 function renderList(){
   const lv=$("#listview");
   if(!document.body.classList.contains("mode-list")){ lv.innerHTML=""; return; }
@@ -1122,6 +1217,7 @@ function renderList(){
             ${exT?`<span class="examchip">受験 ${examDateStr}${examT?" "+examT:""}</span>`:""}
             ${ampm?`<span class="ampm ${ampm.toLowerCase()}">${ampm}</span>`:""}
             ${fmt?`<span class="fmtbadge">${fmt}</span>`:""}
+            ${sc.pastExams.length?`<span class="fmtbadge">📚 過去問 ${sc.pastExams.length}</span>`:""}
           </div>
           ${!isExp&&nx?`<div class="lv-next">次：<b>${esc(nx.label)}</b> ${esc(taskDateText(nx))} ${statusChip(nx)}</div>`:""}
         </div>
@@ -1132,11 +1228,13 @@ function renderList(){
       h+=`<div class="lv-actions">
           <button class="btn sm" data-edit="${sc.id}">✎ 編集</button>
           ${sc.url?`<a class="btn sm" href="${esc(normUrl(sc.url))}" target="_blank" rel="noopener" style="text-decoration:none">🔗 募集要項</a>`:""}
+          ${sc.applyUrl?`<a class="btn sm" href="${esc(normUrl(sc.applyUrl))}" target="_blank" rel="noopener" style="text-decoration:none">📝 出願サイト</a>`:""}
           <button class="btn sm actbtn${inactive?" on":""}" data-toggleactive="${sc.id}">${inactive?"復活":"除外"}</button>
           <span class="reorder"><button class="btn ghost" data-up="${sc.id}" title="上へ"${si===0?" disabled":""}>▲</button><button class="btn ghost" data-down="${sc.id}" title="下へ"${si===STATE.schools.length-1?" disabled":""}>▼</button></span>
         </div>
         <ul class="lv-tasks">${sc.tasks.map((t,ti)=>lvTaskHtml(t,`data-check="${sc.id}:${t.id}"`,`data-item="${sc.id}:${t.id}"`,ti+1)).join("")}</ul>
-        <div class="lv-addtask"><button class="btn sm" data-addtask="${sc.id}">＋ タスクを追加</button></div>`;
+        <div class="lv-addtask"><button class="btn sm" data-addtask="${sc.id}">＋ タスクを追加</button></div>
+        ${lvExamsHtml(sc)}`;
     }
     h+=`</div>`;
   });
@@ -1174,6 +1272,7 @@ function onBoardClick(e){
   const ck=e.target.closest("[data-check]"); if(ck){ const [sid,tid]=ck.dataset.check.split(":"); const sc=STATE.schools.find(s=>s.id===sid); const t=sc&&sc.tasks.find(x=>x.id===tid); if(t){ t.done=!t.done; mutate(); if(t.done)toast("完了にしました ✓"); } return; }
   const dck=e.target.closest("[data-dcheck]"); if(dck){ const t=(STATE.decisions||[]).find(x=>x.id===dck.dataset.dcheck); if(t){ t.done=!t.done; mutate(); } return; }
   const exp=e.target.closest("[data-expand]"); if(exp){ const id=exp.dataset.expand; expanded.has(id)?expanded.delete(id):expanded.add(id); render(); return; }
+  const ex=e.target.closest("[data-exams]"); if(ex){ openExamModal(ex.dataset.exams); return; }
   const ed=e.target.closest("[data-edit]"); if(ed){ openSchoolModal(ed.dataset.edit); return; }
   const ta=e.target.closest("[data-toggleactive]"); if(ta){ const s=STATE.schools.find(x=>x.id===ta.dataset.toggleactive); if(s){ s.active=(s.active===false); mutate(); } return; }
   const up=e.target.closest("[data-up]"); if(up){ moveSchool(up.dataset.up,-1); return; }
@@ -1297,6 +1396,7 @@ function openSchoolModal(id,opts){
   $("#schoolModalTitle").childNodes[0].nodeValue=id?"学校を編集 ":"学校を追加 ";
   $("#f_name").value=modalDraft.name||"";
   $("#f_url").value=modalDraft.url||"";
+  $("#f_apply").value=modalDraft.applyUrl||"";
   const cf=$("#copyFromField");
   if(!id&&STATE.schools.length){ cf.classList.remove("hide");
     $("#copyFrom").innerHTML=`<option value="">— コピー元の学校を選択 —</option>`+STATE.schools.map(s=>`<option value="${s.id}">${esc(s.name||"（名称未設定）")}</option>`).join("");
@@ -1329,6 +1429,7 @@ function saveSchoolFromModal(){
   collectTasks(); const sc=modalDraft;
   sc.name=$("#f_name").value.trim();
   sc.url=$("#f_url").value.trim();
+  sc.applyUrl=$("#f_apply").value.trim();
   sc.color=($("#f_swatches .sw.sel")||{}).dataset?.c||sc.color;
   sc.applicationFormat=($$('#f_format input').find(r=>r.checked)||{}).value||"";
   sc.documents.report=$("#f_report").checked; sc.documents.gradeCopy=$("#f_grade").checked; sc.documents.selfReport=$("#f_self").checked;
@@ -1409,6 +1510,70 @@ function openDecisionPopover(id,ev){
   $("#pop_edit").onclick=()=>{ pop.classList.remove("open"); openDecisionsModal(); };
 }
 
+/* ===================== 過去問の記録 ===================== */
+let examSchoolId=null, examDraft=null;
+function examCardHtml(r){
+  const inp=(attr,v,ph)=>`<input class="input enum" ${attr} value="${fmtNum(v)}" inputmode="decimal" placeholder="${ph||""}" />`;
+  return `<div class="ecard" data-eid="${r.id}">
+    <div class="ecard-head"><input class="input eyear" data-ef="year" value="${esc(r.year)}" inputmode="numeric" placeholder="例）2026" /><span class="emut">年度</span>
+      <button type="button" class="btn ghost te-del" data-edel title="この年度を削除" style="margin-left:auto">🗑</button></div>
+    <div class="egrid">
+      <span></span>${SUBJ.map(([,n])=>`<span class="eh">${n}</span>`).join("")}<span class="eh">合計</span>
+      <span class="el">得点</span>${SUBJ.map(([k])=>inp(`data-sc="${k}"`,r.scores[k])).join("")}<span class="etot" data-tot></span>
+      <span class="el">最低点</span>${SUBJ.map(([k])=>inp(`data-mn="${k}"`,r.mins[k])).join("")}${inp(`data-mn="total"`,r.mins.total)}
+      <span class="el">差</span>${SUBJ.map(([k])=>`<span class="ed" data-d="${k}"></span>`).join("")}<span class="ed" data-d="total"></span>
+    </div>
+    <textarea class="input" data-ef="comment" rows="2" placeholder="コメント（例：時間配分ミス、大問3が難しかった）">${esc(r.comment)}</textarea>
+  </div>`;
+}
+function readExamCard(w,r){
+  r.year=w.querySelector('[data-ef="year"]').value.trim();
+  r.comment=w.querySelector('[data-ef="comment"]').value;
+  w.querySelectorAll("[data-sc]").forEach(el=>r.scores[el.dataset.sc]=numOrNull(el.value));
+  w.querySelectorAll("[data-mn]").forEach(el=>r.mins[el.dataset.mn]=numOrNull(el.value));
+}
+function updateExamCard(w,r){
+  const t=examTotal(r); w.querySelector("[data-tot]").textContent=t===null?"—":t;
+  SUBJ.forEach(([k])=>{ w.querySelector(`[data-d="${k}"]`).innerHTML=diffHtml(r.scores[k],r.mins[k]); });
+  w.querySelector('[data-d="total"]').innerHTML=diffHtml(t,r.mins.total);
+}
+function collectExams(){ examDraft.forEach(r=>{ const w=$(`#e_items .ecard[data-eid="${r.id}"]`); if(w)readExamCard(w,r); }); }
+function renderExamEditors(){
+  const wrap=$("#e_items");
+  wrap.innerHTML=examDraft.length?examDraft.map(examCardHtml).join(""):'<div class="emut" style="padding:10px 2px">まだ記録がありません。「＋ 年度を追加」から入力してください。</div>';
+  examDraft.forEach(r=>{ const w=wrap.querySelector(`.ecard[data-eid="${r.id}"]`); if(w)updateExamCard(w,r); });
+}
+function openExamModal(sid){
+  const sc=STATE.schools.find(s=>s.id===sid); if(!sc)return;
+  examSchoolId=sid; examDraft=sc.pastExams.map(newExam);
+  $("#examTitle").childNodes[0].nodeValue="📚 過去問 — "+(sc.name||"（名称未設定）")+" ";
+  const nt=sc.examNotes||{}; $("#e_trend").value=nt.trend||""; $("#e_measures").value=nt.measures||""; $("#e_comment").value=nt.comment||"";
+  renderExamEditors();
+  $("#examOverlay").classList.add("open"); $("#examOverlay").scrollTop=0;
+}
+$("#addExamBtn").onclick=()=>{
+  collectExams();
+  const ys=examDraft.map(r=>parseInt(r.year,10)).filter(n=>!isNaN(n));
+  const y=ys.length?Math.min(...ys)-1:new Date().getFullYear();
+  const r=newExam({year:String(y)}); examDraft.push(r); renderExamEditors();
+  const w=$(`#e_items .ecard[data-eid="${r.id}"]`); if(w)w.scrollIntoView({block:"center"});
+};
+$("#e_items").addEventListener("input",e=>{
+  const w=e.target.closest(".ecard"); if(!w)return; const r=examDraft.find(x=>x.id===w.dataset.eid); if(!r)return;
+  readExamCard(w,r); updateExamCard(w,r);
+});
+$("#e_items").addEventListener("click",e=>{
+  if(!e.target.closest("[data-edel]"))return; const w=e.target.closest(".ecard"); collectExams();
+  const r=examDraft.find(x=>x.id===w.dataset.eid);
+  if(confirm(`${r.year||"この"}年度の記録を削除しますか？`)){ examDraft=examDraft.filter(x=>x.id!==r.id); renderExamEditors(); }
+});
+$("#saveExams").onclick=()=>{
+  collectExams(); const sc=STATE.schools.find(s=>s.id===examSchoolId); if(!sc){ closeOverlays(); return; }
+  sc.pastExams=examDraft.slice().sort((a,b)=>String(b.year).localeCompare(String(a.year),undefined,{numeric:true}));
+  sc.examNotes={trend:$("#e_trend").value,measures:$("#e_measures").value,comment:$("#e_comment").value};
+  closeOverlays(); mutate(); toast("過去問の記録を保存しました");
+};
+
 /* ===================== PDF出力（A3横・カレンダーのみ） ===================== */
 let _printPrev=null;
 // バーラベルがバー内に収まらない場合は右側に出す
@@ -1425,7 +1590,7 @@ function enterPrintLayout(){
   document.body.classList.add('printing'); document.body.classList.remove('mode-list');
   // 横幅をA3横に合わせる（縦は複数ページ可）。等倍縮小ではなく列幅を調整
   const n=(dayList().length)||1;
-  const leftwPx=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--leftw'),10)||288;
+  const leftwPx=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--leftw'),10)||330;
   const availW=Math.round(400/25.4*96); // A3横のコンテンツ幅(余白10mm) ≈ 1512px @96dpi
   DAY_W=Math.max(6, (availW-leftwPx)/n);
   render();
@@ -1487,7 +1652,10 @@ $(".toolbar").addEventListener("click",e=>{ if(e.target.closest("button")&&mqNar
 $("#dashSum").onclick=()=>{ $("header").classList.toggle("dashopen"); renderDash(); };
 
 /* theme */
-function applyTheme(t){ if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t); else document.documentElement.removeAttribute("data-theme"); }
+function applyTheme(t){ if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t); else document.documentElement.removeAttribute("data-theme");
+  // ステータスバーの色をヘッダーと揃える（手動でテーマを選んだとき用）
+  const metas=$$('meta[name="theme-color"]'), col={light:"#ffffff",dark:"#161c2b"};
+  metas.forEach(m=>{ if(!m.dataset.def)m.dataset.def=m.content; m.content=(t==="light"||t==="dark")?col[t]:m.dataset.def; }); }
 $("#themeBtn").onclick=()=>{ const cur=localStorage.getItem(LS_THEME)||"auto";
   const next=cur==="auto"?"light":cur==="light"?"dark":"auto"; localStorage.setItem(LS_THEME,next); applyTheme(next); toast("テーマ："+({auto:"自動",light:"ライト",dark:"ダーク"}[next])); };
 
